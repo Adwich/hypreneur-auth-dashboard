@@ -91,7 +91,7 @@ const post = async (base, path, fields) => {
 	const res = await fetch(base + path, { method: "POST", redirect: "manual", body: new URLSearchParams(fields) });
 	return { to: res.headers.get("location"), set: res.headers.getSetCookie().join("\n") };
 };
-const handoff = `/api/portal-handoff/admin-v2?state=${STATE}`;
+const handoff = `/api/portal-handoff/admin-v2?state=${STATE}&from=${encodeURIComponent(V2)}`;
 
 test("someone signed in to the normal admin gets an access token for the new app, never the refresh token", async () => {
 	portals = ["admin"];
@@ -123,9 +123,9 @@ test("when access can't be checked, nothing is given", async () => {
 	assert.ok(!r.to.includes(ACCESS));
 });
 
-test("without a proper state no token is given, and an address in the request is ignored", async () => {
+test("without a proper state or from another address no token is given, and an address in the request is ignored", async () => {
 	portals = ["admin"];
-	for (const q of ["", "?state=short", "?state=%3Cscript%3Eaaaaaaaaaaaaaaaa"]) {
+	for (const q of ["", `?from=${V2}`, `?from=${V2}&state=short`, `?from=${V2}&state=%3Cscript%3Eaaaaaaaaaaaaaaaa`, `?state=${STATE}`, `?state=${STATE}&from=https://other.test`]) {
 		assert.equal((await get(on, `/api/portal-handoff/admin-v2${q}`, cookie(ADMIN_COOKIE))).to, `${V2}/`);
 	}
 	const r = await get(on, `${handoff}&redirect_to=https://evil.test&next=https://evil.test`, cookie(ADMIN_COOKIE));
