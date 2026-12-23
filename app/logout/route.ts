@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getAuthAppUrl } from "@/lib/supabase/config";
+import { getAuthAppUrl, isCookiePortal } from "@/lib/supabase/config";
 
 export async function GET(request: Request) {
 	const url = new URL(request.url);
@@ -9,7 +9,7 @@ export async function GET(request: Request) {
 	await supabase.auth.signOut();
 
 	const loginUrl = new URL("/login", getAuthAppUrl());
-	if (portal === "admin" || portal === "client") {
+	if (portal && isCookiePortal(portal)) {
 		loginUrl.searchParams.set("portal", portal);
 	}
 

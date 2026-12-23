@@ -1,10 +1,10 @@
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getAuthAppUrl } from "@/lib/supabase/config";
+import { getAuthAppUrl, isCookiePortal } from "@/lib/supabase/config";
 import { getPortalRedirectTarget, resolvePortal } from "@/lib/auth/portal";
 
 const normalizePortal = (value: string | undefined) =>
-	value === "admin" || value === "client" ? value : null;
+	value && isCookiePortal(value) ? value : null;
 
 export default async function HomePage({
 	searchParams,
