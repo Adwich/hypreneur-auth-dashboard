@@ -6,6 +6,7 @@ import type {
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
+	ADMIN_V2_PORTAL,
 	getAuthAppUrl,
 	getMiraSupplierUrl,
 	getMiraWarehouseUrl,
@@ -18,8 +19,8 @@ import {
 	getPortalUrl,
 	isMiraPortal,
 	resolvePortal,
-	type PortalName,
 	type PortalResolution,
+	type PreferredPortal,
 } from "@/lib/auth/portal";
 
 // Cross-origin handoff for mira portals (own Vercel projects — session cookies
@@ -98,9 +99,10 @@ const finalizePortalRedirect = async (
 	);
 };
 
-const normalizePortal = (value: string | null): PortalName | null => {
+const normalizePortal = (value: string | null): PreferredPortal | null => {
 	if (
 		value === "admin" ||
+		value === ADMIN_V2_PORTAL ||
 		value === "client" ||
 		value === "mira-warehouse" ||
 		value === "mira-supplier"

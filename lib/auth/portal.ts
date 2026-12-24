@@ -1,6 +1,8 @@
 import { type SupabaseClient } from "@supabase/supabase-js";
 import {
+	ADMIN_V2_PORTAL,
 	getAdminAppUrl,
+	getAdminV2AppUrl,
 	getAuthAppUrl,
 	getClientAppUrl,
 	getMiraSupplierUrl,
@@ -12,6 +14,10 @@ export type PortalName =
 	| "client"
 	| "mira-warehouse"
 	| "mira-supplier";
+
+// Where a sign-in may be asked to end. The new admin app is not a portal of its
+// own in the database: whoever holds "admin" may go there.
+export type PreferredPortal = PortalName | typeof ADMIN_V2_PORTAL;
 
 const ALL_PORTAL_NAMES: PortalName[] = [
 	"admin",
@@ -185,17 +191,24 @@ export const resolvePortal = async (
 const preferredPortalAllowed = (
 	resolution: PortalResolution,
 	preferredPortal: string | null
-) =>
-	isPortalName(preferredPortal)
-		? resolution.portals.includes(preferredPortal as PortalName)
+) => {
+	if (preferredPortal === ADMIN_V2_PORTAL) {
+		return (
+			resolution.portals.includes("admin") &&
+			getAdminV2AppUrl() !== null
+		);
+	}
+	return isPortalName(preferredPortal)
+		? resolution.portals.includes(preferredPortal)
 		: false;
+};
 
 export const getEffectivePortal = (
 	resolution: PortalResolution,
 	preferredPortal: string | null
-): PortalName | null => {
+): PreferredPortal | null => {
 	if (preferredPortalAllowed(resolution, preferredPortal)) {
-		return preferredPortal as PortalName;
+		return preferredPortal as PreferredPortal;
 	}
 
 	if (resolution.default_portal) {
@@ -205,8 +218,11 @@ export const getEffectivePortal = (
 	return null;
 };
 
-export const getPortalUrl = (portal: PortalName): string | null => {
+export const getPortalUrl = (portal: PreferredPortal): string | null => {
 	if (portal === "admin") return getAdminAppUrl();
+	// It has no session yet on its own origin: it then asks for one through
+	// /api/portal-handoff/admin-v2.
+	if (portal === ADMIN_V2_PORTAL) return getAdminV2AppUrl();
 	if (portal === "client") return getClientAppUrl();
 	if (portal === "mira-warehouse") return getMiraWarehouseUrl();
 	if (portal === "mira-supplier") return getMiraSupplierUrl();
@@ -217,7 +233,7 @@ export const getPortalUrl = (portal: PortalName): string | null => {
 // them from .hypreneur.space. The /auth/confirm handler needs to hand off
 // via URL fragment (#access_token=…&refresh_token=…) and the mira portal
 // picks it up at /auth/finalize to call setSession() on its own origin.
-export const isMiraPortal = (portal: PortalName): boolean =>
+export const isMiraPortal = (portal: PreferredPortal): boolean =>
 	portal === "mira-warehouse" || portal === "mira-supplier";
 
 export const getPortalRedirectTarget = (
@@ -225,7 +241,7 @@ export const getPortalRedirectTarget = (
 	preferredPortal: string | null
 ): string => {
 	if (preferredPortalAllowed(resolution, preferredPortal)) {
-		const url = getPortalUrl(preferredPortal as PortalName);
+		const url = getPortalUrl(preferredPortal as PreferredPortal);
 		if (url) return url;
 	}
 

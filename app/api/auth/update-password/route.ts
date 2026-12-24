@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
 	getAuthAppUrl,
+	isCookiePortal,
 } from "@/lib/supabase/config";
 import {
 	getPortalRedirectTarget,
@@ -13,7 +14,7 @@ export async function POST(request: NextRequest) {
 	const password = String(formData.get("password") ?? "");
 	const portal = String(formData.get("portal") ?? "").trim() || null;
 	const portalQuery =
-		portal === "admin" || portal === "client"
+		portal && isCookiePortal(portal)
 			? `&portal=${encodeURIComponent(portal)}`
 			: "";
 

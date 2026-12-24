@@ -40,6 +40,23 @@ Production values should point to:
 - `https://client.hypreneur.space`
 - `https://admin.hypreneur.space`
 
+## The new admin app (admin v2)
+
+`hypreneur-admin-app` has no sign-in of its own: it reuses the normal admin sign-in. While it is served from its own
+origin the cookie on `.hypreneur.space` can't reach it, so it sends people to `/api/portal-handoff/admin-v2?state=…&from=<its address>`
+(from any other address of it: sent to `ADMIN_V2_APP_URL` first, without a token):
+
+- signed in with the admin cookie and holding the `admin` portal: back to `<ADMIN_V2_APP_URL>/auth/finalize` with the
+  access token (about an hour) in the URL fragment. The refresh token never leaves: shared, it would sign people out
+  of both dashboards. The new app turns the access token into a session of its own.
+- not signed in: `/login?portal=admin-v2` (same cookie as `portal=admin`), then back to the new app.
+
+`ADMIN_V2_APP_URL` (server only, optional) is the only address it ever answers to. Unset: `/access-denied`.
+
+## Tests
+
+`npm run build && npm test`: the built app against a small stand-in for Supabase, no network and no key needed.
+
 ## Notes
 
 - `auth_resolve_portal()` must exist in Supabase before the full redirect flow works.
